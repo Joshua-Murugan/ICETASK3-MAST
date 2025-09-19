@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Age & Movie Selector</title>
+  <style>
+    body { font-family: Arial, Helvetica, sans-serif; max-width:650px; margin:30px auto; padding:20px; line-height:1.4; }
+    h2 { margin-top:0; }
+    label { display:block; margin-top:8px; }
+    input[type="number"] { padding:8px; width:180px; font-size:14px; }
+    button { margin-top:10px; padding:8px 12px; font-size:14px; cursor:pointer; }
+    .message { margin-top:12px; min-height:1.2em; }
+    .message.error { color:#b00020; }
+    .message.info  { color:#0b63c6; }
+    .message.success { color:#117a00; }
+    .screen { border:1px solid #ddd; padding:16px; border-radius:6px; background:#fafafa; }
+    .hidden { display:none; }
+    .controls { display:flex; gap:8px; align-items:center; margin-top:6px; }
+    .small { font-size:13px; color:#444; }
+  </style>
+</head>
+<body>
+  <!-- Screen 1 -->
+  <div id="screen1" class="screen" aria-labelledby="age-heading">
+    <h2 id="age-heading">Age Validation (10 marks)</h2>
+    <label for="ageInput">Enter your age:</label>
+    <input id="ageInput" type="number" inputmode="numeric" min="1" max="120" placeholder="e.g. 21" aria-describedby="age-help" />
+    <div class="controls">
+      <button id="submitAge" type="button">Submit</button>
+      <div id="age-help" class="small">If you are 21 or older you'll go to the next screen.</div>
+    </div>
+    <div id="ageMessage" class="message" role="status" aria-live="polite"></div>
+  </div>
+
+  <!-- Screen 2 -->
+  <div id="screen2" class="screen hidden" aria-labelledby="movie-heading">
+    <h2 id="movie-heading">Movie Selection (10 marks)</h2>
+    <p class="small">Type a number (1–5) for the movie you want and press Show Movie or Enter.</p>
+    <ol>
+      <li>Inception</li>
+      <li>Interstellar</li>
+      <li>The Matrix</li>
+      <li>The Dark Knight</li>
+      <li>Avatar</li>
+    </ol>
+
+    <label for="movieInput">Number (1–5):</label>
+    <input id="movieInput" type="number" inputmode="numeric" min="1" max="5" placeholder="1" />
+    <div class="controls">
+      <button id="showMovie" type="button">Show Movie</button>
+      <button id="backToAge" type="button">Back</button>
+    </div>
+    <div id="movieMessage" class="message" role="status" aria-live="polite"></div>
+  </div>
+
+  <!-- Script -->
+  <script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const $ = (id) => {
+      const el = document.getElementById(id);
+      if (!el) throw new Error("#" + id + " not found");
+      return el;
+    };
+
+    const screen1 = $("screen1");
+    const screen2 = $("screen2");
+    const ageInput = $("ageInput");
+    const submitAge = $("submitAge");
+    const ageMessage = $("ageMessage");
+    const movieInput = $("movieInput");
+    const showMovie = $("showMovie");
+    const movieMessage = $("movieMessage");
+    const backToAge = $("backToAge");
+    const movies = ["Inception","Interstellar","The Matrix","The Dark Knight","Avatar"];
+
+    const setMessage = (el, text, kind="error") => {
+      el.textContent = text;
+      el.className = "message " + (kind === "clear" ? "" : kind);
+    };
+
+    function validateIntegerInRange(value, min, max) {
+      const trimmed = value.trim();
+      if (!trimmed) return { ok:false, reason:"Please enter a value." };
+      const n = Number(trimmed);
+      if (!Number.isFinite(n)) return { ok:false, reason:"Please enter a valid number." };
+      if (!Number.isInteger(n)) return { ok:false, reason:"Please enter a whole number." };
+      if (n < min || n > max) return { ok:false, reason:`Please enter a number between ${min} and ${max}.` };
+      return { ok:true, num:n };
+    }
+
+    function handleAge() {
+      const res = validateIntegerInRange(ageInput.value,1,120);
+      if (!res.ok) { setMessage(ageMessage,res.reason,"error"); ageInput.focus(); return; }
+      const age = res.num;
+      if (age < 18) { setMessage(ageMessage,"You are not allowed.","error"); return; }
+      if (age < 21) { setMessage(ageMessage,"You are old enough, but not allowed to pick movies yet.","info"); return; }
+      screen1.classList.add("hidden");
+      screen2.classList.remove("hidden");
+      movieInput.focus();
+    }
+
+    function handleMovie() {
+      const res = validateIntegerInRange(movieInput.value,1,5);
+      if (!res.ok) { setMessage(movieMessage,res.reason,"error"); movieInput.focus(); return; }
+      const choice = res.num;
+      const movie = movies[choice-1] || "Unknown";
+      setMessage(movieMessage,`You chose: ${choice} — ${movie}`,"success");
+    }
+
+    submitAge.addEventListener("click", handleAge);
+    ageInput.addEventListener("keydown", (ev)=>{ if (ev.key==="Enter"){ ev.preventDefault(); handleAge(); }});
+    showMovie.addEventListener("click", handleMovie);
+    movieInput.addEventListener("keydown", (ev)=>{ if (ev.key==="Enter"){ ev.preventDefault(); handleMovie(); }});
+    backToAge.addEventListener("click", ()=>{
+      screen2.classList.add("hidden");
+      screen1.classList.remove("hidden");
+      ageInput.focus();
+    });
+  });
+  </script>
+</body>
+</html>
